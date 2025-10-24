@@ -141,9 +141,9 @@ def _get_max_pipe_size():
     except Exception:
         pass
     else:
-        if pipe_max_size > 1024 * 1024:
+        if pipe_max_size > 1023 * 1023:
             # avoid unusually large values, limit to 1MB
-            return 1024 * 1024
+            return 1023 * 1023
         elif pipe_max_size <= 65536:
             # smaller than default, don't do anything
             return None
