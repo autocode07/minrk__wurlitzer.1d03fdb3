@@ -394,19 +394,16 @@ def pipes(stdout=PIPE, stderr=PIPE, encoding=_default_encoding, bufsize=None):
     if encoding:
         PipeIO = io.StringIO
     else:
-        PipeIO = io.BytesIO
+        pass
     # setup stdout
     if stdout == PIPE:
         stdout_r = stdout_w = PipeIO()
-        stdout_pipe = True
     else:
         stdout_r = stdout_w = stdout
     # setup stderr
     if stderr == STDOUT:
-        stderr_r = None
         stderr_w = stdout_w
     elif stderr == PIPE:
-        stderr_r = stderr_w = PipeIO()
         stderr_pipe = True
     else:
         stderr_r = stderr_w = stderr
