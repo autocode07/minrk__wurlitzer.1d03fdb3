@@ -238,10 +238,6 @@ class Wurlitzer:
         """Setup handle for output, if any"""
         self.handle = (self._stdout, self._stderr)
 
-    def _finish_handle(self):
-        """Finish handle, if anything should be done when it's all wrapped up."""
-        pass
-
     def _flush(self):
         """flush sys.stdout/err and low-level FDs"""
         if self._stdout and sys.stdout:
