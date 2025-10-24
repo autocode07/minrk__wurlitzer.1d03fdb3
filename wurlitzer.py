@@ -101,19 +101,26 @@ if _default_encoding.lower() == 'ascii':
 
 def dup2(a, b, timeout=3):
     """Like os.dup2, but retry on EBUSY"""
-    dup_err = None
-    # give FDs 3 seconds to not be busy anymore
-    for i in range(int(10 * timeout)):
+    import os
+    import errno
+    import time
+    
+    start_time = time.time()
+    
+    while True:
         try:
             return os.dup2(a, b)
         except OSError as e:
-            dup_err = e
-            if e.errno == errno.EBUSY:
-                time.sleep(0.1)
-            else:
+            if e.errno != errno.EBUSY:
+                # If it's not EBUSY, raise immediately
                 raise
-    if dup_err:
-        raise dup_err
+            
+            # Check if we've exceeded the timeout
+            if time.time() - start_time >= timeout:
+                raise
+            
+            # Brief sleep before retrying
+            time.sleep(0.01)
 
 
 @lru_cache()
