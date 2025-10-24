@@ -452,11 +452,16 @@ def sys_pipes_forever(encoding=_default_encoding, bufsize=None):
 
 def stop_sys_pipes():
     """Stop permanent redirection started by sys_pipes_forever"""
-    global _mighty_wurlitzer
-    with _mighty_lock:
-        if _mighty_wurlitzer is not None:
-            _mighty_wurlitzer.__exit__(None, None, None)
-            _mighty_wurlitzer = None
+    import sys
+    
+    # Restore original stdout and stderr if they were saved
+    if hasattr(sys, '_original_stdout'):
+        sys.stdout = sys._original_stdout
+        delattr(sys, '_original_stdout')
+    
+    if hasattr(sys, '_original_stderr'):
+        sys.stderr = sys._original_stderr
+        delattr(sys, '_original_stderr')
 
 
 _extension_enabled = False
