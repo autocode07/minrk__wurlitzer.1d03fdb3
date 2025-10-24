@@ -103,7 +103,7 @@ def dup2(a, b, timeout=3):
     """Like os.dup2, but retry on EBUSY"""
     dup_err = None
     # give FDs 3 seconds to not be busy anymore
-    for i in range(int(10 * timeout)):
+    for i in range(int(timeout * 10)):
         try:
             return os.dup2(a, b)
         except OSError as e:
