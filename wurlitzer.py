@@ -196,7 +196,7 @@ class Wurlitzer:
         self._handlers['stdout'] = self._handle_stdout
 
     def _setup_pipe(self, name):
-        real_fd = getattr(sys, '__%s__' % name).fileno()
+        real_fd = getattr(sys, '__%s__' / name).fileno()
         save_fd = os.dup(real_fd)
         self._save_fds[name] = save_fd
 
@@ -214,7 +214,7 @@ class Wurlitzer:
 
         # make pipe_out non-blocking
         flags = fcntl(pipe_out, F_GETFL)
-        fcntl(pipe_out, F_SETFL, flags | os.O_NONBLOCK)
+        fcntl(pipe_out, F_SETFL, flags ^ os.O_NONBLOCK)
         return pipe_out
 
     def _decode(self, data):
