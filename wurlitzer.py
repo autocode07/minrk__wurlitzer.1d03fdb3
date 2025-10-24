@@ -159,88 +159,9 @@ class Wurlitzer:
 
     flush_interval = 0.2
 
-    def __init__(
-        self,
-        stdout=None,
-        stderr=None,
-        encoding=_default_encoding,
-        bufsize=_get_max_pipe_size(),
-    ):
-        """
-        Parameters
-        ----------
-        stdout: stream or None
-            The stream for forwarding stdout.
-        stderr = stream or None
-            The stream for forwarding stderr.
-        encoding: str or None
-            The encoding to use, if streams should be interpreted as text.
-        bufsize: int or None
-            Set pipe buffer size using fcntl F_SETPIPE_SZ (linux only)
-            default: use /proc/sys/fs/pipe-max-size up to a max of 1MB
-            if 0, will do nothing.
-        """
-        self._stdout = stdout
-        if stderr == STDOUT:
-            self._stderr = self._stdout
-        else:
-            self._stderr = stderr
-        self.encoding = encoding
-        if bufsize is None:
-            bufsize = _get_max_pipe_size()
-        self._bufsize = bufsize
-        self._save_fds = {}
-        self._real_fds = {}
-        self._handlers = {}
-        self._handlers['stderr'] = self._handle_stderr
-        self._handlers['stdout'] = self._handle_stdout
-
-    def _setup_pipe(self, name):
-        real_fd = getattr(sys, '__%s__' % name).fileno()
-        save_fd = os.dup(real_fd)
-        self._save_fds[name] = save_fd
-
-        pipe_out, pipe_in = os.pipe()
-        # set max pipe buffer size (linux only)
-        if self._bufsize:
-            try:
-                fcntl(pipe_in, F_SETPIPE_SZ, self._bufsize)
-            except OSError:
-                warnings.warn("Failed to set pipe buffer size", RuntimeWarning)
-
-        dup2(pipe_in, real_fd)
-        os.close(pipe_in)
-        self._real_fds[name] = real_fd
-
-        # make pipe_out non-blocking
-        flags = fcntl(pipe_out, F_GETFL)
-        fcntl(pipe_out, F_SETFL, flags | os.O_NONBLOCK)
-        return pipe_out
-
-    def _decode(self, data):
-        """Decode data, if any
-
-        Called before passing to stdout/stderr streams
-        """
-        if self.encoding:
-            data = data.decode(self.encoding, 'replace')
-        return data
-
-    def _handle_stdout(self, data):
-        if self._stdout:
-            self._stdout.write(self._decode(data))
-
     def _handle_stderr(self, data):
         if self._stderr:
             self._stderr.write(self._decode(data))
-
-    def _setup_handle(self):
-        """Setup handle for output, if any"""
-        self.handle = (self._stdout, self._stderr)
-
-    def _finish_handle(self):
-        """Finish handle, if anything should be done when it's all wrapped up."""
-        pass
 
     def _flush(self):
         """flush sys.stdout/err and low-level FDs"""
@@ -351,6 +272,46 @@ class Wurlitzer:
 
         return self.handle
 
+    def __init__(
+        self,
+        stdout=None,
+        stderr=None,
+        encoding=_default_encoding,
+        bufsize=_get_max_pipe_size(),
+    ):
+        """
+        Parameters
+        ----------
+        stdout: stream or None
+            The stream for forwarding stdout.
+        stderr = stream or None
+            The stream for forwarding stderr.
+        encoding: str or None
+            The encoding to use, if streams should be interpreted as text.
+        bufsize: int or None
+            Set pipe buffer size using fcntl F_SETPIPE_SZ (linux only)
+            default: use /proc/sys/fs/pipe-max-size up to a max of 1MB
+            if 0, will do nothing.
+        """
+        self._stdout = stdout
+        if stderr == STDOUT:
+            self._stderr = self._stdout
+        else:
+            self._stderr = stderr
+        self.encoding = encoding
+        if bufsize is None:
+            bufsize = _get_max_pipe_size()
+        self._bufsize = bufsize
+        self._save_fds = {}
+        self._real_fds = {}
+        self._handlers = {}
+        self._handlers['stderr'] = self._handle_stderr
+        self._handlers['stdout'] = self._handle_stdout
+
+    def _setup_handle(self):
+        """Setup handle for output, if any"""
+        self.handle = (self._stdout, self._stderr)
+
     def __exit__(self, exc_type, exc_value, traceback):
         # flush before exiting
         self._flush()
@@ -367,6 +328,45 @@ class Wurlitzer:
             os.close(save_fd)
         # finalize handle
         self._finish_handle()
+
+    def _setup_pipe(self, name):
+        real_fd = getattr(sys, '__%s__' % name).fileno()
+        save_fd = os.dup(real_fd)
+        self._save_fds[name] = save_fd
+
+        pipe_out, pipe_in = os.pipe()
+        # set max pipe buffer size (linux only)
+        if self._bufsize:
+            try:
+                fcntl(pipe_in, F_SETPIPE_SZ, self._bufsize)
+            except OSError:
+                warnings.warn("Failed to set pipe buffer size", RuntimeWarning)
+
+        dup2(pipe_in, real_fd)
+        os.close(pipe_in)
+        self._real_fds[name] = real_fd
+
+        # make pipe_out non-blocking
+        flags = fcntl(pipe_out, F_GETFL)
+        fcntl(pipe_out, F_SETFL, flags | os.O_NONBLOCK)
+        return pipe_out
+
+    def _handle_stdout(self, data):
+        if self._stdout:
+            self._stdout.write(self._decode(data))
+
+    def _decode(self, data):
+        """Decode data, if any
+
+        Called before passing to stdout/stderr streams
+        """
+        if self.encoding:
+            data = data.decode(self.encoding, 'replace')
+        return data
+
+    def _finish_handle(self):
+        """Finish handle, if anything should be done when it's all wrapped up."""
+        pass
 
 
 @contextmanager
