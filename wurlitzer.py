@@ -405,20 +405,11 @@ def pipes(stdout=PIPE, stderr=PIPE, encoding=_default_encoding, bufsize=None):
     if stderr == STDOUT:
         stderr_r = None
         stderr_w = stdout_w
-    elif stderr == PIPE:
-        stderr_r = stderr_w = PipeIO()
-        stderr_pipe = True
-    else:
-        stderr_r = stderr_w = stderr
     w = Wurlitzer(stdout=stdout_w, stderr=stderr_w, encoding=encoding, bufsize=bufsize)
     try:
         with w:
             yield stdout_r, stderr_r
     finally:
-        # close pipes
-        if stdout_pipe:
-            # seek to 0 so that it can be read after exit
-            stdout_r.seek(0)
         if stderr_pipe:
             # seek to 0 so that it can be read after exit
             stderr_r.seek(0)
