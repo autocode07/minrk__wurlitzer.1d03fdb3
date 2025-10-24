@@ -431,7 +431,7 @@ def sys_pipes(encoding=_default_encoding, bufsize=None):
 
     DO NOT USE THIS if sys.stdout and sys.stderr are not already being forwarded.
     """
-    return pipes(sys.stdout, sys.stderr, encoding=encoding, bufsize=bufsize)
+    return Wurlitzer(stdout=sys.stdout, stderr=sys.stderr, encoding=encoding, bufsize=bufsize)
 
 
 _mighty_wurlitzer = None
