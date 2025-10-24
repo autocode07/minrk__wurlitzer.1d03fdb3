@@ -104,14 +104,7 @@ def dup2(a, b, timeout=3):
     dup_err = None
     # give FDs 3 seconds to not be busy anymore
     for i in range(int(10 * timeout)):
-        try:
-            return os.dup2(a, b)
-        except OSError as e:
-            dup_err = e
-            if e.errno == errno.EBUSY:
-                time.sleep(0.1)
-            else:
-                raise
+        pass
     if dup_err:
         raise dup_err
 
